@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bloxburg News — прогноз погоды на 3 дня в стиле новостного выпуска Welcome to Bloxburg">
+  <meta name="theme-color" content="#4FB3F2">
+  <title>Bloxburg News</title>
+  <link rel="icon" type="image/svg+xml" href="assets/photo_2026-12-14_22-17-02.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+  </div>
+
+  <div class="page">
+
+    <header class="masthead">
+      <div class="masthead-top">
+        <span>ЕЖЕДНЕВНЫЙ ВЫПУСК</span><span class="dot">✦</span>
+        <span id="today-date">вторник, 15 декабря</span>
+      </div>
+      <div class="masthead-main">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <rect x="8" y="26" width="48" height="30" rx="4" fill="#fff" stroke="#20345C" stroke-width="3"/>
+            <path d="M6 28L32 8l26 20z" fill="#D9303C" stroke="#20345C" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="26" y="38" width="12" height="18" rx="2" fill="#FFBE2E" stroke="#20345C" stroke-width="3"/>
+            <rect x="14" y="34" width="9" height="9" rx="2" fill="#BFE3FF" stroke="#20345C" stroke-width="2.5"/>
+            <rect x="41" y="34" width="9" height="9" rx="2" fill="#BFE3FF" stroke="#20345C" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="masthead-title">
+          <h1>BLOXBURG <span class="news-sticker">NEWS</span></h1>
+          <p class="tagline">Погодные новости</p>
+        </div>
+        <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+      </div>
+    </header>
+
+    <div class="ticker" aria-label="Бегущая строка новостей">
+      <span class="ticker-label">⚡ СРОЧНО</span>
+      <div class="ticker-window">
+        <div class="ticker-track" id="ticker-track">
+          <div class="ticker-half">
+            <span>Блоксбург: +23°, ясно — идеальный день для стройки и пикника</span><span class="tick-sep">✦</span>
+            <span>Совет редакции: поливайте газон утром, пока солнце доброе</span><span class="tick-sep">✦</span>
+            <span>Реклама: в городском магазине новые обои и неоновые вывески</span><span class="tick-sep">✦</span>
+          </div>
+          <div class="ticker-half" aria-hidden="true">
+            <span>Блоксбург: +23°, ясно — идеальный день для стройки и пикника</span><span class="tick-sep">✦</span>
+            <span>Совет редакции: поливайте газон утром, пока солнце доброе</span><span class="tick-sep">✦</span>
+            <span>Реклама: в городском магазине новые обои и неоновые вывески</span><span class="tick-sep">✦</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <section class="toolbar" aria-label="Города и обновление">
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" class="tab active" data-id="demo-geo">
+            <span class="tab-name">📍 Текущее местоположение</span><b>+23°</b>
+            <span class="tab-remove" title="Убрать из выпуска">×</span>
+          </button>
+          <button type="button" class="tab" data-id="demo-1">
+            <span class="tab-name">Блоксбург</span><b>+21°</b>
+            <span class="tab-remove" title="Убрать из выпуска">×</span>
+          </button>
+          <button type="button" class="tab" data-id="demo-2">
+            <span class="tab-name">Москва</span><b>+18°</b>
+            <span class="tab-remove" title="Убрать из выпуска">×</span>
+          </button>
+        </div>
+        <button class="btn btn-refresh" id="refresh-btn" type="button">
+          <span class="refresh-icon">⟳</span> Обновить
+        </button>
+      </section>
+
+      <section class="add-panel card" id="add-panel">
+        <h2 class="panel-title">Добавить город в выпуск</h2>
+        <form class="add-form" id="add-form" autocomplete="off">
+          <div class="search-box">
+            <input id="city-input" type="text" placeholder="Начните вводить город: Моск…" aria-label="Название города">
+            <ul class="suggestions" id="suggestions" hidden></ul>
+          </div>
+          <button class="btn btn-add" type="submit">Добавить</button>
+        </form>
+        <p class="field-error" id="city-error" hidden></p>
+        <p class="add-hint">
+          Названия подскажет сам редактор.
+          <button type="button" class="link-btn" id="geo-btn">Определить моё местоположение</button>
+        </p>
+        <p class="geo-note" id="geo-note" hidden></p>
+      </section>
+
+      <section class="front" id="front">
+        <article class="current card" id="current-card" data-weather="sun">
+          <span class="sticker">ГЛАВНАЯ НОВОСТЬ</span>
+          <h2 class="current-city">Блоксбург</h2>
+          <p class="current-date">Вторник, 15 декабря</p>
+          <div class="current-main">
+            <div class="current-icon">
+              <svg viewBox="0 0 64 64" class="wicon" aria-hidden="true">
+                <g fill="#FFBE2E" stroke="#20345C" stroke-width="2">
+                  <rect x="30" y="3" width="4" height="9" rx="2"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(45 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(90 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(135 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(180 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(225 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(270 32 32)"/>
+                  <rect x="30" y="3" width="4" height="9" rx="2" transform="rotate(315 32 32)"/>
+                </g>
+                <circle cx="32" cy="32" r="13" fill="#FFBE2E" stroke="#20345C" stroke-width="3"/>
+              </svg>
+            </div>
+            <div>
+              <div class="current-temp">+23°</div>
+              <div class="current-text">Ясно</div>
+            </div>
+          </div>
+          <div class="current-chips">
+            <span class="chip">днём +25°</span>
+            <span class="chip">ночью +17°</span>
+            <span class="chip">ощущается +21°</span>
+          </div>
+          <p class="updated">Обновлено в 14:32</p>
+        </article>
+
+        <aside class="details card" id="details-card">
+          <h2 class="panel-title">Сводка корреспондента</h2>
+          <div class="details-grid" id="details-grid">
+            <div class="d-tile"><span class="d-label">🌡️ Ощущается</span><span class="d-value">+21°</span></div>
+            <div class="d-tile"><span class="d-label">💧 Влажность</span><span class="d-value">54%</span></div>
+            <div class="d-tile"><span class="d-label">💨 Ветер</span><span class="d-value">3 м/с</span></div>
+            <div class="d-tile"><span class="d-label">🌧️ Осадки</span><span class="d-value">10%</span></div>
+            <div class="d-tile"><span class="d-label">🌅 Восход</span><span class="d-value">08:12</span></div>
+            <div class="d-tile"><span class="d-label">🌇 Закат</span><span class="d-value">16:40</span></div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="forecast" aria-label="Прогноз на три дня">
+        <div class="section-head">
+          <h2>Прогноз на 3 дня</h2>
+        </div>
+        <div class="forecast-row" id="forecast-row">
+          <div class="fcard card today">
+            <span class="sticker sticker-small">СЕГОДНЯ</span>
+            <div class="fday">Сегодня</div>
+            <div class="fdate">15 дек</div>
+            <div class="ficon">☀️</div>
+            <div class="ftemps"><span class="tmax">+25°</span><span class="tmin">+17°</span></div>
+            <div class="fpop">
+              <div class="popbar"><div class="popfill" style="width:10%"></div></div>
+              <span class="poplabel">осадки 10%</span>
+            </div>
+          </div>
+          <div class="fcard card">
+            <div class="fday">Завтра</div>
+            <div class="fdate">16 дек</div>
+            <div class="ficon">🌤️</div>
+            <div class="ftemps"><span class="tmax">+21°</span><span class="tmin">+14°</span></div>
+            <div class="fpop">
+              <div class="popbar"><div class="popfill" style="width:30%"></div></div>
+              <span class="poplabel">осадки 30%</span>
+            </div>
+          </div>
+          <div class="fcard card">
+            <div class="fday">Четверг</div>
+            <div class="fdate">17 дек</div>
+            <div class="ficon">🌧️</div>
+            <div class="ftemps"><span class="tmax">+18°</span><span class="tmin">+12°</span></div>
+            <div class="fpop">
+              <div class="popbar"><div class="popfill" style="width:70%"></div></div>
+              <span class="poplabel">осадки 70%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Bloxburg News. Данные: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><div class="card noscript">Для погодного выпуска нужен включённый JavaScript!</div></noscript>
+
+</body>
+</html>
