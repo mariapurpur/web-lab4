@@ -16,39 +16,72 @@ function weatherInfo(code) {
   return WEATHER[code] || { text: 'Облачно', icon: 'cloud', theme: 'cloud', tip: 'небо что-то задумало' };
 }
 
+function makeElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  if (tag === 'button') el.type = 'button';
+  return el;
+}
+
+function makeSvg(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const key in attrs) el.setAttribute(key, attrs[key]);
+  return el;
+}
+
 function iconSVG(kind) {
-  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a =>
-    `<rect x="30" y="3" width="4" height="9" rx="2" fill="#FFBE2E" stroke="${INK}" stroke-width="2" transform="rotate(${a} 32 32)"/>`
-  ).join('');
-  const sunCore = `<circle cx="32" cy="32" r="13" fill="#FFBE2E" stroke="${INK}" stroke-width="3"/>`;
-  const sun = `<g>${rays}${sunCore}</g>`;
-  const smallSun = `<g transform="translate(2 2) scale(0.6)">${rays}${sunCore}</g>`;
+  const svg = makeSvg('svg', { viewBox: '0 0 64 64', class: 'wicon', 'aria-hidden': true });
+  if (kind === 'sun' || kind === 'partly') {
+    const sun = makeSvg('g', {});
+    if (kind === 'partly') sun.setAttribute('transform', 'translate(2 2) scale(0.6)');
+    for (let a = 0; a < 360; a += 45) {
+      sun.append(makeSvg('rect', {
+        x: 30, y: 3, width: 4, height: 9, rx: 2, fill: '#FFBE2E',
+        stroke: INK, 'stroke-width': 2, transform: `rotate(${a} 32 32)`
+      }));
+    }
+    sun.append(makeSvg('circle', {
+      cx: 32, cy: 32, r: 13, fill: '#FFBE2E', stroke: INK, 'stroke-width': 3
+    }));
+    svg.append(sun);
+    if (kind === 'sun') return svg;
+  }
 
-  const cloud = (tx, ty, s) =>
-    `<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#fff" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" transform="translate(${tx} ${ty}) scale(${s})"/>`;
+  let transform = 'translate(6 8) scale(2.1)';
+  if (kind === 'partly') transform = 'translate(12 12) scale(1.9)';
+  if (kind === 'fog') transform = 'translate(6 -2) scale(2.1)';
+  if (['rain', 'drizzle', 'snow', 'thunder'].includes(kind)) transform = 'translate(6 0) scale(2.1)';
+  svg.append(makeSvg('path', {
+    d: 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z', fill: '#fff',
+    stroke: INK, 'stroke-width': 1.7, 'stroke-linejoin': 'round', transform
+  }));
 
-  const rainDrops = `<path d="M20 48l-3 8M32 48l-3 8M44 48l-3 8" stroke="#2F7DE1" stroke-width="4" stroke-linecap="round" fill="none"/>`;
-  const drizzle = `<path d="M20 48l-1.5 4M32 50l-1.5 4M44 48l-1.5 4" stroke="#2F7DE1" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
-  const flakes = `<g fill="#BFE3FF" stroke="${INK}" stroke-width="2"><circle cx="20" cy="51" r="3"/><circle cx="32" cy="57" r="3"/><circle cx="44" cy="51" r="3"/></g>`;
-  const fogLines = `<path d="M14 48h36M20 56h28" stroke="#8FA6BC" stroke-width="4" stroke-linecap="round"/>`;
-  const bolt = `<path d="M33 40L23 53h7l-4 11 13-14h-7l5-10z" fill="#FFBE2E" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
-
-  const parts = {
-    sun,
-    partly: smallSun + cloud(12, 12, 1.9),
-    cloud: cloud(6, 8, 2.1),
-    fog: cloud(6, -2, 2.1) + fogLines,
-    drizzle: cloud(6, 0, 2.1) + drizzle,
-    rain: cloud(6, 0, 2.1) + rainDrops,
-    snow: cloud(6, 0, 2.1) + flakes,
-    thunder: cloud(6, 0, 2.1) + bolt
-  };
-  return `<svg viewBox="0 0 64 64" class="wicon" aria-hidden="true">${parts[kind] || parts.cloud}</svg>`;
+  if (kind === 'rain' || kind === 'drizzle') {
+    const rain = kind === 'rain';
+    svg.append(makeSvg('path', {
+      d: rain ? 'M20 48l-3 8M32 48l-3 8M44 48l-3 8' : 'M20 48l-1.5 4M32 50l-1.5 4M44 48l-1.5 4',
+      stroke: '#2F7DE1', 'stroke-width': rain ? 4 : 3.5, 'stroke-linecap': 'round', fill: 'none'
+    }));
+  } else if (kind === 'snow') {
+    const flakes = makeSvg('g', { fill: '#BFE3FF', stroke: INK, 'stroke-width': 2 });
+    flakes.append(makeSvg('circle', { cx: 20, cy: 51, r: 3 }),
+      makeSvg('circle', { cx: 32, cy: 57, r: 3 }),
+      makeSvg('circle', { cx: 44, cy: 51, r: 3 }));
+    svg.append(flakes);
+  } else if (kind === 'fog') {
+    svg.append(makeSvg('path', {
+      d: 'M14 48h36M20 56h28', stroke: '#8FA6BC', 'stroke-width': 4, 'stroke-linecap': 'round'
+    }));
+  } else if (kind === 'thunder') {
+    svg.append(makeSvg('path', {
+      d: 'M33 40L23 53h7l-4 11 13-14h-7l5-10z', fill: '#FFBE2E',
+      stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'
+    }));
+  }
+  return svg;
 }
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 function fmtTemp(t) { return (t > 0 ? '+' : '') + t + '°'; }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function fmtDateLong(d) {
@@ -67,18 +100,26 @@ function fmtIsoTime(iso) { return iso ? iso.slice(11, 16) : '—'; }
 
 function renderTabs(cities, activeId, weather) {
   const tabs = document.getElementById('tabs');
+  tabs.replaceChildren();
   if (!cities.length) {
-    tabs.innerHTML = '<span class="tabs-empty">В выпуске пока нет городов</span>';
+    tabs.append(makeElement('span', 'tabs-empty', 'В выпуске пока нет городов'));
     return;
   }
-  tabs.innerHTML = cities.map(c => {
+  cities.forEach(c => {
+    const tab = makeElement('button', 'tab');
+    tab.classList.toggle('active', c.id === activeId);
+    tab.dataset.id = c.id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', c.id === activeId);
+    tab.append(makeElement('span', 'tab-name', c_isGeo(c) + c.name));
     const w = weather[c.id];
-    const temp = w && w.status === 'ok' ? `<b>${fmtTemp(w.data.temp)}</b>` : '';
-    return `<button type="button" class="tab ${c.id === activeId ? 'active' : ''}" data-id="${c.id}" role="tab" aria-selected="${c.id === activeId}">
-      <span class="tab-name">${c.isGeo ? '📍 ' : ''}${esc(c.name)}</span>${temp}
-      <span class="tab-remove" data-remove="${c.id}" title="Убрать из выпуска">×</span>
-    </button>`;
-  }).join('');
+    if (w && w.status === 'ok') tab.append(makeElement('b', '', fmtTemp(w.data.temp)));
+    const remove = makeElement('span', 'tab-remove', '×');
+    remove.dataset.remove = c.id;
+    remove.title = 'Убрать из выпуска';
+    tab.append(remove);
+    tabs.append(tab);
+  });
 }
 
 let tempAnim = null;
@@ -105,58 +146,73 @@ function renderCurrent(city, w) {
 
   if (!w || w.status === 'loading') {
     card.dataset.weather = 'cloud';
-    card.innerHTML = `
-      <span class="sticker">ГЛАВНАЯ НОВОСТЬ</span>
-      <div class="sk sk-line w60" style="margin-top:40px"></div>
-      <div class="sk sk-line w40"></div>
-      <div class="current-main"><div class="sk sk-icon"></div><div style="flex:1"><div class="sk sk-line w40" style="height:52px"></div><div class="sk sk-line w60"></div></div></div>
-      <div class="sk sk-line w80"></div>
-      <p class="updated">Корреспондент добывает данные...</p>`;
+    const title = makeElement('div', 'sk sk-line w60');
+    title.style.marginTop = '40px';
+    const main = makeElement('div', 'current-main');
+    const lines = makeElement('div');
+    lines.style.flex = '1';
+    const temp = makeElement('div', 'sk sk-line w40');
+    temp.style.height = '52px';
+    lines.append(temp, makeElement('div', 'sk sk-line w60'));
+    main.append(makeElement('div', 'sk sk-icon'), lines);
+    card.replaceChildren(
+      makeElement('span', 'sticker', 'ГЛАВНАЯ НОВОСТЬ'),
+      title, makeElement('div', 'sk sk-line w40'), main,
+      makeElement('div', 'sk sk-line w80'),
+      makeElement('p', 'updated', 'Корреспондент добывает данные...')
+    );
     return;
   }
 
   if (w.status === 'error') {
     card.dataset.weather = 'cloud';
-    card.innerHTML = errorBox(w.error);
+    card.replaceChildren(errorBox(w.error));
     return;
   }
 
   const d = w.data, info = weatherInfo(d.code), today = d.days[0];
   card.dataset.weather = info.theme;
-  card.innerHTML = `
-    <span class="sticker">ГЛАВНАЯ НОВОСТЬ</span>
-    <h2 class="current-city">${c_isGeo(city)}${esc(city.name)}</h2>
-    <p class="current-date">${fmtDateLong(new Date())}</p>
-    <div class="current-main">
-      <div class="current-icon">${iconSVG(info.icon)}</div>
-      <div>
-        <div class="current-temp" data-count="${d.temp}">${fmtTemp(d.temp)}</div>
-        <div class="current-text">${info.text}</div>
-      </div>
-    </div>
-    <div class="current-chips">
-      <span class="chip">днём ${fmtTemp(today.tmax)}</span>
-      <span class="chip">ночью ${fmtTemp(today.tmin)}</span>
-      <span class="chip">ощущается ${fmtTemp(d.feels)}</span>
-    </div>
-    <p class="updated">Обновлено в ${fmtClock(d.updated)} · данные Open-Meteo</p>`;
+  const main = makeElement('div', 'current-main');
+  const icon = makeElement('div', 'current-icon');
+  icon.append(iconSVG(info.icon));
+  const summary = makeElement('div');
+  const temp = makeElement('div', 'current-temp', fmtTemp(d.temp));
+  temp.dataset.count = d.temp;
+  summary.append(temp, makeElement('div', 'current-text', info.text));
+  main.append(icon, summary);
+
+  const chips = makeElement('div', 'current-chips');
+  chips.append(
+    makeElement('span', 'chip', 'днём ' + fmtTemp(today.tmax)),
+    makeElement('span', 'chip', 'ночью ' + fmtTemp(today.tmin)),
+    makeElement('span', 'chip', 'ощущается ' + fmtTemp(d.feels))
+  );
+  card.replaceChildren(
+    makeElement('span', 'sticker', 'ГЛАВНАЯ НОВОСТЬ'),
+    makeElement('h2', 'current-city', c_isGeo(city) + city.name),
+    makeElement('p', 'current-date', fmtDateLong(new Date())),
+    main, chips,
+    makeElement('p', 'updated', `Обновлено в ${fmtClock(d.updated)} · данные Open-Meteo`)
+  );
   animateTemp();
 }
 
 function c_isGeo(city) { return city.isGeo ? '📍 ' : ''; }
 
 function errorBox(msg) {
-  return `<div class="error-box">
-    <span class="error-sticker">СБОЙ СВЯЗИ</span>
-    <p class="error-text">${esc(msg)}</p>
-    <button type="button" class="btn btn-retry" data-action="retry">⟳ Попробовать снова</button>
-  </div>`;
+  const box = makeElement('div', 'error-box');
+  const retry = makeElement('button', 'btn btn-retry', '⟳ Попробовать снова');
+  retry.dataset.action = 'retry';
+  box.append(makeElement('span', 'error-sticker', 'СБОЙ СВЯЗИ'),
+    makeElement('p', 'error-text', msg), retry);
+  return box;
 }
 
 function renderDetails(w) {
   const grid = document.getElementById('details-grid');
   if (!w || w.status === 'loading') {
-    grid.innerHTML = Array.from({ length: 6 }, () => '<div class="sk sk-tile"></div>').join('');
+    grid.replaceChildren();
+    for (let i = 0; i < 6; i++) grid.append(makeElement('div', 'sk sk-tile'));
     return;
   }
   if (w.status !== 'ok') return;
@@ -169,37 +225,61 @@ function renderDetails(w) {
     ['🌅 Восход', fmtIsoTime(d.sunrise)],
     ['🌇 Закат', fmtIsoTime(d.sunset)]
   ];
-  grid.innerHTML = tiles.map(([label, value], i) =>
-    `<div class="d-tile fade-in" style="--i:${i}"><span class="d-label">${label}</span><span class="d-value">${value}</span></div>`
-  ).join('');
+  grid.replaceChildren();
+  tiles.forEach(([label, value], i) => {
+    const tile = makeElement('div', 'd-tile fade-in');
+    tile.style.setProperty('--i', i);
+    tile.append(makeElement('span', 'd-label', label), makeElement('span', 'd-value', value));
+    grid.append(tile);
+  });
 }
 
 function renderForecast(w) {
   const row = document.getElementById('forecast-row');
+  row.replaceChildren();
   if (!w || w.status === 'loading') {
-    row.innerHTML = Array.from({ length: 3 }, () =>
-      '<div class="fcard card"><div class="sk sk-line w60" style="margin:0 auto"></div><div class="sk sk-icon" style="margin:12px auto"></div><div class="sk sk-line w40" style="margin:0 auto"></div><div class="sk sk-line w80" style="margin:10px auto 0"></div></div>'
-    ).join('');
+    for (let i = 0; i < 3; i++) {
+      const card = makeElement('div', 'fcard card');
+      const title = makeElement('div', 'sk sk-line w60');
+      title.style.margin = '0 auto';
+      const icon = makeElement('div', 'sk sk-icon');
+      icon.style.margin = '12px auto';
+      const temp = makeElement('div', 'sk sk-line w40');
+      temp.style.margin = '0 auto';
+      const pop = makeElement('div', 'sk sk-line w80');
+      pop.style.margin = '10px auto 0';
+      card.append(title, icon, temp, pop);
+      row.append(card);
+    }
     return;
   }
   if (w.status === 'error') {
-    row.innerHTML = `<div class="card fcard-empty">Прогноз недоступен: ${esc(w.error)}</div>`;
+    row.append(makeElement('div', 'card fcard-empty', 'Прогноз недоступен: ' + w.error));
     return;
   }
-  row.innerHTML = w.data.days.map((day, i) => {
-    const info = weatherInfo(day.code);
-    return `<div class="fcard card fade-in ${i === 0 ? 'today' : ''}" style="--i:${i}">
-      ${i === 0 ? '<span class="sticker sticker-small">СЕГОДНЯ</span>' : ''}
-      <div class="fday">${dayLabel(day.date, i)}</div>
-      <div class="fdate">${fmtDateShort(day.date)}</div>
-      <div class="ficon">${iconSVG(info.icon)}</div>
-      <div class="ftemps"><span class="tmax">${fmtTemp(day.tmax)}</span><span class="tmin">${fmtTemp(day.tmin)}</span></div>
-      <div class="fpop">
-        <div class="popbar"><div class="popfill" style="width:${day.pop}%"></div></div>
-        <span class="poplabel">осадки ${day.pop}%</span>
-      </div>
-    </div>`;
-  }).join('');
+  w.data.days.forEach((day, i) => {
+    const card = makeElement('div', 'fcard card fade-in');
+    card.style.setProperty('--i', i);
+    if (i === 0) {
+      card.classList.add('today');
+      card.append(makeElement('span', 'sticker sticker-small', 'СЕГОДНЯ'));
+    }
+    const icon = makeElement('div', 'ficon');
+    icon.append(iconSVG(weatherInfo(day.code).icon));
+    const temps = makeElement('div', 'ftemps');
+    temps.append(makeElement('span', 'tmax', fmtTemp(day.tmax)),
+      makeElement('span', 'tmin', fmtTemp(day.tmin)));
+
+    const pop = makeElement('div', 'fpop');
+    const bar = makeElement('div', 'popbar');
+    const fill = makeElement('div', 'popfill');
+    fill.style.width = day.pop + '%';
+    bar.append(fill);
+    pop.append(bar, makeElement('span', 'poplabel', 'осадки ' + day.pop + '%'));
+    card.append(makeElement('div', 'fday', dayLabel(day.date, i)),
+      makeElement('div', 'fdate', fmtDateShort(day.date)), icon, temps, pop);
+    row.append(card);
+  });
 }
 
 function renderWelcome(msg) {
@@ -207,14 +287,20 @@ function renderWelcome(msg) {
   document.getElementById('details-card').hidden = true;
   const card = document.getElementById('current-card');
   card.dataset.weather = 'cloud';
-  card.innerHTML = `<div class="welcome">
-    <h2 class="welcome-title">Выпуск пока пуст</h2>
-    <p class="welcome-text">${esc(msg)}</p>
-    <div class="welcome-actions"><button type="button" class="btn btn-geo" data-action="geo">Определить моё местоположение</button></div>
-    <p class="welcome-hint">...или добавьте город в форме выше</p>
-  </div>`;
-  document.getElementById('forecast-row').innerHTML =
-    '<div class="card fcard-empty">Прогноз появится, как только будет введён город.</div>';
+  const welcome = makeElement('div', 'welcome');
+  const actions = makeElement('div', 'welcome-actions');
+  const geo = makeElement('button', 'btn btn-geo', 'Определить моё местоположение');
+  geo.dataset.action = 'geo';
+  actions.append(geo);
+  welcome.append(
+    makeElement('h2', 'welcome-title', 'Выпуск пока пуст'),
+    makeElement('p', 'welcome-text', msg), actions,
+    makeElement('p', 'welcome-hint', '...или добавьте город в форме выше')
+  );
+  card.replaceChildren(welcome);
+  document.getElementById('forecast-row').replaceChildren(
+    makeElement('div', 'card fcard-empty', 'Прогноз появится, как только будет введён город.')
+  );
 }
 
 function renderGeoWait() {
@@ -222,44 +308,54 @@ function renderGeoWait() {
   document.getElementById('details-card').hidden = true;
   const card = document.getElementById('current-card');
   card.dataset.weather = 'cloud';
-  card.innerHTML = `<div class="welcome">
-    <h2 class="welcome-title">Ловим сигнал со спутника...</h2>
-    <p class="welcome-text">Разрешите доступ к геолокации.</p>
-  </div>`;
-  document.getElementById('forecast-row').innerHTML =
-    '<div class="card fcard-empty">Ждём координаты вашего дома.</div>';
+  const welcome = makeElement('div', 'welcome');
+  welcome.append(makeElement('h2', 'welcome-title', 'Ловим сигнал со спутника...'),
+    makeElement('p', 'welcome-text', 'Разрешите доступ к геолокации.'));
+  card.replaceChildren(welcome);
+  document.getElementById('forecast-row').replaceChildren(
+    makeElement('div', 'card fcard-empty', 'Ждём координаты вашего дома.')
+  );
 }
 
 function renderTicker(items) {
   const track = document.getElementById('ticker-track');
-  const half = items.map(t => `<span>${esc(t)}</span><span class="tick-sep">✦</span>`).join('');
-  track.innerHTML = `<div class="ticker-half">${half}</div><div class="ticker-half" aria-hidden="true">${half}</div>`;
+  const half = makeElement('div', 'ticker-half');
+  items.forEach(t => {
+    half.append(makeElement('span', '', t), makeElement('span', 'tick-sep', '✦'));
+  });
+  const copy = half.cloneNode(true);
+  copy.setAttribute('aria-hidden', 'true');
+  track.replaceChildren(half, copy);
   const dur = Math.max(24, Math.round(items.join(' ').length / 5));
   track.style.setProperty('--dur', dur + 's');
 }
 
 function showSuggestions(list) {
   const ul = document.getElementById('suggestions');
+  ul.replaceChildren();
   if (!list.length) {
-    ul.innerHTML = '<li class="s-empty">Ничего не нашлось.</li>';
+    ul.append(makeElement('li', 's-empty', 'Ничего не нашлось.'));
   } else {
-    ul.innerHTML = list.map((s, i) =>
-      `<li><button type="button" class="s-item" data-idx="${i}">
-        <span class="s-name">${esc(s.name)}</span>
-        <span class="s-region">${esc([s.region, s.country].filter(Boolean).join(', '))}</span>
-      </button></li>`
-    ).join('');
+    list.forEach((s, i) => {
+      const item = makeElement('li');
+      const button = makeElement('button', 's-item');
+      button.dataset.idx = i;
+      const region = [s.region, s.country].filter(Boolean).join(', ');
+      button.append(makeElement('span', 's-name', s.name), makeElement('span', 's-region', region));
+      item.append(button);
+      ul.append(item);
+    });
   }
   ul.hidden = false;
 }
 function showSuggestionsLoading() {
   const ul = document.getElementById('suggestions');
-  ul.innerHTML = '<li class="s-empty">Редактор ищет города...</li>';
+  ul.replaceChildren(makeElement('li', 's-empty', 'Редактор ищет города...'));
   ul.hidden = false;
 }
 function showSuggestionsError() {
   const ul = document.getElementById('suggestions');
-  ul.innerHTML = '<li class="s-empty">Геокодер недоступен.</li>';
+  ul.replaceChildren(makeElement('li', 's-empty', 'Геокодер недоступен.'));
   ul.hidden = false;
 }
 function hideSuggestions() { document.getElementById('suggestions').hidden = true; }
@@ -284,8 +380,12 @@ let toastTimer = null;
 function showToast(msg, onUndo) {
   const t = document.getElementById('toast');
   clearTimeout(toastTimer);
-  t.innerHTML = `<span>${esc(msg)}</span>` + (onUndo ? '<button type="button" class="toast-undo">Вернуть</button>' : '');
-  if (onUndo) t.querySelector('.toast-undo').onclick = () => { hideToast(); onUndo(); };
+  t.replaceChildren(makeElement('span', '', msg));
+  if (onUndo) {
+    const undo = makeElement('button', 'toast-undo', 'Вернуть');
+    undo.onclick = () => { hideToast(); onUndo(); };
+    t.append(undo);
+  }
   t.hidden = false;
   t.classList.remove('show');
   void t.offsetWidth;
